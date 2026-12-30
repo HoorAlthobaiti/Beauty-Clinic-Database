@@ -1,68 +1,83 @@
-# Fitness Class Booking System
+[README (1).md](https://github.com/user-attachments/files/37008547/README.1.md)
+# Beauty Clinic Database
 
-A menu-driven console program written in 8086 Assembly. It lets the user view fitness classes, book spots, and see the total cost with an automatic discount.
+A relational database for a beauty clinic, written in Oracle SQL. It manages clients, staff, treatments, appointments, and client feedback.
 
-## Features
+The script creates 10 related tables, fills them with sample data, and runs example queries.
 
-- Display all classes with their ID, name, price, and available spots
-- Book a class by entering its ID and the number of spots
-- Reject invalid input: wrong menu choice, unknown class ID, non-numeric or zero quantity
-- Reject bookings that exceed the available spots
-- Apply a 10% discount when booking more than 5 spots
-- Show a booking summary and update the remaining spots
+## ER Diagram
 
-## Classes
-
-| ID  | Class   | Price per spot (SAR) | Initial spots |
-|-----|---------|----------------------|---------------|
-| 701 | Yoga    | 60                   | 20            |
-| 702 | Pilates | 80                   | 15            |
-| 703 | Zumba   | 50                   | 30            |
-| 704 | Cycling | 70                   | 25            |
-| 705 | Boxing  | 90                   | 12            |
-
-## Example
-
-Booking 6 spots in Cycling (ID 704), then choosing option 3:
-
-```text
------ Booking Summary -----
-Class      : Cycling
-Quantity   : 6
-Total      : 420 SAR
-Discount   : 42 SAR
-Final Cost : 378 SAR
-Remaining  : 19 spots
+```mermaid
+erDiagram
+    Client ||--o{ Client_Allergies : has
+    Client ||--o{ Appointment : books
+    Staff ||--o{ Appointment : handles
+    Staff ||--o| Receptionist : "is a"
+    Staff ||--o| Beautician : "is a"
+    Staff ||--o| Dermatologist : "is a"
+    Appointment ||--o{ Includes : contains
+    Treatment ||--o{ Includes : "is part of"
+    Appointment ||--o{ Feedback : receives
 ```
+
+## Tables
+
+| Table              | Description                                        | Primary key                    |
+|--------------------|----------------------------------------------------|--------------------------------|
+| `Client`           | Client details and skin type                       | `Client_ID`                    |
+| `Client_Allergies` | Allergies of each client (multivalued attribute)   | `Client_ID`, `allergies`       |
+| `Staff`            | Information shared by all staff members            | `Staff_id`                     |
+| `Receptionist`     | Receptionists and their salaries                   | `Staff_id`                     |
+| `Beautician`       | Beauticians and their salaries                     | `Staff_id`                     |
+| `Dermatologist`    | Dermatologists and their salaries                  | `Staff_id`                     |
+| `Treatment`        | Treatments and their prices                        | `Treatment_ID`                 |
+| `Appointment`      | Appointments linking a client with a staff member  | `Appointment_id`               |
+| `Includes`         | Treatments in each appointment (many-to-many)      | `Appointment_id`, `Treatment_ID` |
+| `Feedback`         | Ratings and comments for each appointment          | `Appointment_id`, `SeqNo`      |
+
+## Queries
+
+| Query                                              | Concept                   |
+|----------------------------------------------------|---------------------------|
+| Appointments between two dates                     | `BETWEEN`                 |
+| Confirmed and booked appointments with client and staff names | `JOIN`, `IN`   |
+| Number of appointments for each status             | `GROUP BY`, `COUNT`       |
+| Appointments with an average rating of 4 or more   | `HAVING`, `AVG`           |
+| Treatments priced above the average                | Subquery                  |
+| All receptionists and beauticians                  | `UNION`                   |
+| Confirm an appointment                             | `UPDATE`                  |
+| Remove a feedback entry                            | `DELETE`                  |
+
+### Example
+
+```sql
+SELECT Treatment_name, price
+FROM Treatment
+WHERE price > (SELECT AVG(price) FROM Treatment);
+```
+
+The average price in the sample data is 300, so the result is:
+
+| Treatment_name     | price |
+|--------------------|-------|
+| Laser Hair Removal | 400   |
+| Acne Treatment     | 350   |
+
+## Data Integrity
+
+- Primary and foreign keys connect all tables
+- `NOT NULL` on required fields
+- `CHECK` keeps ratings between 1 and 5
+- `ON DELETE CASCADE` removes dependent rows, such as the feedback of a deleted appointment
 
 ## How to Run
 
-1. Download `FITNESS.asm`.
-2. Open it in an 8086 emulator such as emu8086.
-3. Assemble and run the program.
-4. Choose an option from 1 to 4.
+1. Open Oracle SQL Developer and connect to your database.
+2. Open `BeautyClinic.sql`.
+3. Click **Run Script** (F5).
 
-## Code Structure
+Run the script in a schema that does not already contain these tables.
 
-| Procedure         | Purpose                                                  |
-|-------------------|----------------------------------------------------------|
-| `MAIN`            | Shows the menu and handles the user's choice             |
-| `DISPLAY_CLASSES` | Prints the class table                                   |
-| `BOOK_CLASS`      | Reads and validates the class ID and quantity            |
-| `CALCULATE_COST`  | Calculates the cost and discount, and updates the spots  |
-| `READ_NUM`        | Reads a number of up to 4 digits and validates it        |
-| `OUTDEC`          | Prints a decimal number                                  |
-| `C_SHOW`          | Prints a message followed by a number                    |
+## Note
 
-## Concepts Used
-
-- Arrays and indexed addressing
-- Procedures and the stack
-- Loops and conditional jumps
-- Input and output with DOS interrupt `INT 21H`
-
-## Limitations
-
-- Data is kept in memory only, so spots reset when the program restarts.
-- Only one booking can be pending at a time. A new booking replaces the previous one if option 3 was not chosen.
-- Spots are deducted when the summary is displayed (option 3).
+All data in this project is sample data.
